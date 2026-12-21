@@ -30,8 +30,7 @@ function home() {
   $('stage').textContent='المشغل الملكي';
   $('songTitle').textContent='اختر أغنية';
   $('parts').hidden=$('source').hidden=$('poem').hidden=$('hint').hidden=true;
-  $('pageLabel').textContent='';
-  $('pageLink').removeAttribute('href');
+  showPoem(null);
   current=0;
   $('library').hidden=true;
   $('welcome').hidden=false;
@@ -100,6 +99,28 @@ function playPart(n) {
     else online(tracks[current-1]);
   });
 }
+function showPoem(track) {
+  const {image, pdf} = track ? poemLinks(track, files) : {};
+  const link = $('pdfPage');
+  link.hidden = !pdf;
+  link.removeAttribute('href');
+  link.textContent = '';
+  if (pdf) {
+    link.href = pdf;
+    link.textContent = 'اقرأ القصيدة في الديوان • صفحة ' + track.pdfPage;
+  }
+  $('poem').hidden = $('hint').hidden = !image;
+  $('pageLink').removeAttribute('href');
+  $('poem').removeAttribute('src');
+  if (image) {
+    $('poem').src = $('pageLink').href = image;
+    $('poem').alt = 'صفحة قصيدة ' + track.title;
+  }
+  $('pageLabel').textContent = !track || pdf ? '' : image
+    ? 'صفحة القصيدة من الديوان • ' + (track.n + 6)
+    : files.has('diwan.pdf') ? 'لم يُحدّد رقم القصيدة في الديوان بعد.'
+    : 'صفحة القصيدة الأصلية غير متاحة حاليًا.';
+}
 function select(n) {
   stopPlayback();
   current=n;
@@ -109,14 +130,7 @@ function select(n) {
   $('songTitle').textContent=t.title;
   $('source').href=t.url;
   $('source').hidden=false;
-  const page='pages/'+(n+6)+'.jpg';
-  $('poem').hidden=$('hint').hidden=!files.has(page);
-  $('pageLink').removeAttribute('href');
-  $('pageLabel').textContent='صفحة القصيدة الأصلية غير متاحة حاليًا.';
-  if (files.has(page)) {
-    $('poem').src=$('pageLink').href=page;
-    $('pageLabel').textContent='صفحة القصيدة من الديوان • '+(n+6);
-  }
+  showPoem(t);
   if (files.has(local(n))) {
     $('parts').hidden=!parts;
     playPart(parts && $('identity').checked?101:n);

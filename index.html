@@ -8,6 +8,8 @@ button[aria-pressed=true]{border-color:#f6df9c;background:#354c69}
 <p id="bookStatus">الديوان الكامل غير متاح حاليًا.</p>
 <input aria-label="ابحث عن قصيدة" id="search" placeholder="ابحث عن قصيدة" oninput="render()"></div><div class="layout"><section class="panel"><h2 id="albumTitle"></h2><div id="songs"></div></section><section class="panel" id="player"><small id="stage" role="status">المشغل الملكي</small><h2 id="songTitle">اختر أغنية</h2><div id="embed"></div><button id="retry" hidden>إعادة تحميل المشغّل</button>
 <a class="btn" id="source" hidden target="_blank" rel="noopener">فتح الأغنية على Suno ↗</a>
-<audio hidden id="audio" controls preload="none"></audio><p id="parts" hidden><label><input style="width:auto" type="checkbox" id="identity" checked> تشغيل المقدمة والخاتمة</label></p><button onclick="step(-1)">السابقة</button> <button onclick="step(1)">التالية</button><p id="pageLabel"></p><a id="pageLink" target="_blank"><img id="poem" alt="صفحة القصيدة الأصلية" hidden></a><p hidden id="hint"><small>اضغط على الصفحة لفتحها بالحجم الكامل.</small></p></section></div></section><footer>منصة النشار الكبرى • خمسون نافذة على اليمن</footer></main><script src="data.js"></script>
+<audio hidden id="audio" controls preload="none"></audio><p id="parts" hidden><label><input style="width:auto" type="checkbox" id="identity" checked> تشغيل المقدمة والخاتمة</label></p><button onclick="step(-1)">السابقة</button> <button onclick="step(1)">التالية</button><p id="pageLabel" role="status"></p>
+<a class="btn" id="pdfPage" hidden target="_blank" rel="noopener"></a>
+<a id="pageLink" target="_blank"><img id="poem" alt="صفحة القصيدة الأصلية" hidden></a><p hidden id="hint"><small>اضغط على الصفحة لفتحها بالحجم الكامل.</small></p></section></div></section><footer>منصة النشار الكبرى • خمسون نافذة على اليمن</footer></main><script src="data.js"></script>
 <script src="assets.js"></script>
-<script src="app.js"></script></html>
+<script src="poem.js"></script><script src="app.js"></script></html>
