@@ -1,4 +1,4 @@
-const cacheName='alnashar-shell-v3';
+const cacheName='alnashar-shell-v4';
 const shell=['./','./index.html','./data.js','./assets.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(
   caches.open(cacheName).then(cache=>cache.addAll(shell))

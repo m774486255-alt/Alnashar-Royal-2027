@@ -18,6 +18,7 @@ function enter() {
 function stopPlayback() {
   $('brand').pause();
   $('embed').replaceChildren();
+  $('retry').hidden=true;
   player.pause();
   player.removeAttribute('src');
   player.load();
@@ -26,6 +27,12 @@ function stopPlayback() {
 }
 function home() {
   stopPlayback();
+  $('stage').textContent='المشغل الملكي';
+  $('songTitle').textContent='اختر أغنية';
+  $('parts').hidden=$('source').hidden=$('poem').hidden=$('hint').hidden=true;
+  $('pageLabel').textContent='';
+  $('pageLink').removeAttribute('href');
+  current=0;
   $('library').hidden=true;
   $('welcome').hidden=false;
   window.scrollTo(0,0);
@@ -56,13 +63,32 @@ function render() {
 function online(t) {
   stopPlayback();
   $('parts').hidden=true;
-  $('stage').textContent='اضغط تشغيل في مشغّل Suno • يتطلب اتصالاً بالإنترنت';
+  $('retry').hidden=false;
+  if (!navigator.onLine) {
+    $('stage').textContent='اتصل بالإنترنت ثم أعد تحميل المشغّل للاستماع عبر Suno.';
+    return;
+  }
+  $('stage').textContent='جارٍ تحميل مشغّل Suno…';
   const frame=document.createElement('iframe');
+  frame.onload=()=>{
+    if (frame.isConnected)
+      $('stage').textContent='اضغط تشغيل للاستماع. إذا بقي العداد عند الصفر، انتظر قليلًا ثم أعد المحاولة أو افتح الأغنية على Suno.';
+  };
   frame.title=t.title;
   frame.allow='encrypted-media; fullscreen';
   frame.src=t.url.replace('/song/','/embed/');
   $('embed').append(frame);
 }
+$('retry').onclick=()=>select(current);
+$('brand').onplay=()=>{
+  if (!current) return;
+  player.pause();
+  if ($('embed').childElementCount) {
+    $('embed').replaceChildren();
+    $('stage').textContent='أعد تحميل المشغّل للعودة إلى الأغنية.';
+  }
+};
+player.onplay=()=>$('brand').pause();
 function playPart(n) {
   phase=n;
   $('stage').textContent=n===101?'المقدمة الرسمية':n===102?'الخاتمة الرسمية':'الأغنية';
