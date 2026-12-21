@@ -1,1 +1,24 @@
-const C='alnashar-shell-v2';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./data.js','./manifest.webmanifest','./icon-192.png','./icon-512.png']))));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||e.request.headers.has('range')||/\/(audio|pages)\/|diwan\.pdf/.test(e.request.url))return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))})
+const cacheName='alnashar-shell-v3';
+const shell=['./','./index.html','./data.js','./assets.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',event=>event.waitUntil(
+  caches.open(cacheName).then(cache=>cache.addAll(shell))
+));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  for (const key of await caches.keys())
+    if (key.startsWith('alnashar-shell-') && key!==cacheName) await caches.delete(key);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if (request.method!=='GET' || !shell.some(path=>new URL(path,self.location).href===request.url)) return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(cacheName);
+    try {
+      const response=await fetch(request);
+      if (response.ok) await cache.put(request,response.clone());
+      return response;
+    } catch {
+      return await cache.match(request) || Response.error();
+    }
+  })());
+});
