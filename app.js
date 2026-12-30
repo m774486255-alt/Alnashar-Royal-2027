@@ -98,6 +98,8 @@ function playPart(n) {
   player.play().catch(e=>{
     if (phase!==n || e.name==='AbortError') return;
     if (e.name==='NotAllowedError') $('stage').textContent+=' • اضغط تشغيل';
+    else if (n===101) playPart(current);
+    else if (n===102) $('stage').textContent='انتهت الأغنية وتعذّر تشغيل الخاتمة.';
     else online(tracks[current-1]);
   });
 }
