@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {mkdirSync, copyFileSync, existsSync, writeFileSync, readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
@@ -20,3 +21,11 @@ const available = optional.filter(path=>existsSync(path));
 for (const path of [...files,...available]) copyFileSync(path,'dist/'+path);
 writeFileSync('dist/assets.js','window.available = '+JSON.stringify(available)+';\n');
 console.log('50 songs verified. Missing local originals:',optional.filter(p=>!available.includes(p)).join(' '));
+
+// Refresh the complete offline shell together when its contents change.
+const version = createHash('sha256');
+for (const path of [...files, 'assets.js'].filter(path=>!path.endsWith('.mp3') && !path.endsWith('.mp4'))) {
+  version.update(path).update(readFileSync('dist/'+path));
+}
+const worker = readFileSync('sw.js','utf8');
+writeFileSync('dist/sw.js',worker.replace('v36-dev','v36-'+version.digest('hex').slice(0,16)));

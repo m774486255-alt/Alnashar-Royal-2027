@@ -1,9 +1,19 @@
 """Run after node build.mjs with Playwright and Chromium installed."""
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
+from time import monotonic
 from functools import partial
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+
+def wait_until(page, expression, timeout=10000):
+    # Poll from the test runner so strict CSP can prohibit in-page eval.
+    deadline = monotonic() + timeout / 1000
+    while not page.evaluate(expression):
+        if monotonic() >= deadline:
+            raise AssertionError(expression)
+        page.wait_for_timeout(100)
+
 
 root = Path(__file__).resolve().parents[1] / 'dist'
 assert (root / 'index.html').exists()
@@ -47,11 +57,15 @@ with sync_playwright() as p:
     page.goto(url)
     page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
     page.click('.gold')
+    for width in [320, 360, 390, 650, 651, 768, 1280]:
+        page.set_viewport_size({"width": width, "height": 800})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+    page.set_viewport_size({"width": 360, "height": 800})
     page.click('#cinema summary')
     page.evaluate('document.querySelector("#film").play()')
-    page.wait_for_function('document.querySelector("#film").currentTime > 0', timeout=6000)
+    wait_until(page, 'document.querySelector("#film").currentTime > 0', timeout=6000)
     page.click('#cinema summary')
-    page.wait_for_function('document.querySelector("#film").paused')
+    wait_until(page, 'document.querySelector("#film").paused')
     for album in range(5):
         page.locator('#albums button').nth(album).click()
         assert page.locator('.song').count() == 10
@@ -72,15 +86,24 @@ with sync_playwright() as p:
     page.evaluate('step(1)')
     page.click('summary')
     page.evaluate('document.querySelector("#brand").play()')
-    page.wait_for_function('document.querySelector("#brand").currentTime > 0')
+    wait_until(page, 'document.querySelector("#brand").currentTime > 0')
     assert not page.locator('#embed iframe').count()
     page.click('#retry')
     assert page.evaluate('document.querySelector("#brand").paused')
     page.evaluate('home()')
     assert page.evaluate("violations") == []
     context.set_offline(True)
-    page.wait_for_function("!navigator.onLine")
+    wait_until(page, "!navigator.onLine")
     page.reload()
+    page.goto(url + '/?utm_source=share')
+    assert page.evaluate(r'''async () => {
+        const names = (await caches.keys()).filter(n => n.startsWith('alnashar-shell-'));
+        if (names.length !== 1) return false;
+        const requests = await (await caches.open(names[0])).keys();
+        return requests.length === 10 && requests.every(r =>
+            new URL(r.url).origin === location.origin && !new URL(r.url).search &&
+            !/\.mp[34]$/.test(r.url));
+    }''')
     page.click('.gold')
     page.locator('.song').first.click()
     assert page.evaluate("getComputedStyle(document.body).margin === '0px'")
@@ -90,7 +113,7 @@ with sync_playwright() as p:
     assert not page.locator("#pageLink").get_attribute("href")
     assert not page.locator('#embed iframe').count()
     context.set_offline(False)
-    page.wait_for_function("navigator.onLine")
+    wait_until(page, "navigator.onLine")
     page.click('#retry')
     assert page.locator('#embed iframe').count() == 1
     page.evaluate("home()")
