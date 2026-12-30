@@ -7,7 +7,18 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / 'dist'
 assert (root / 'index.html').exists()
-server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=root))
+class ReleaseHandler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        for line in (root / '_headers').read_text().splitlines():
+            if line.startswith('/'):
+                applies = line == '/*' or line == self.path
+            elif applies:
+                name, value = line.strip().split(': ', 1)
+                self.send_header(name, value)
+        super().end_headers()
+
+
+server = ThreadingHTTPServer(('127.0.0.1', 0), partial(ReleaseHandler, directory=root))
 Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}'
 with sync_playwright() as p:
@@ -28,6 +39,10 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which("chromium"))
     context = browser.new_context(viewport={"width": 360, "height": 800})
     page = context.new_page()
+    page.route("https://suno.com/**", lambda route: route.fulfill(
+        status=200, content_type="text/html", body="<p>Player placeholder</p>"))
+    page.add_init_script("""window.violations = [];
+        document.addEventListener('securitypolicyviolation', e => violations.push(e.blockedURI))""")
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
@@ -40,6 +55,14 @@ with sync_playwright() as p:
     for album in range(5):
         page.locator('#albums button').nth(album).click()
         assert page.locator('.song').count() == 10
+    # Check all destinations without playing or downloading remote recordings.
+    assert page.evaluate("""() => tracks.every(track => {
+        select(track.n);
+        return document.querySelector('#source').href === track.url &&
+            document.querySelector('#embed iframe').src === track.url.replace('/song/', '/embed/') &&
+            document.querySelector('#songTitle').textContent === track.title;
+    })""")
+    assert page.evaluate("violations") == []
     page.fill('#search', 'نداء العدين')
     assert page.locator('.song').count() == 1
     page.click('.song')
@@ -54,11 +77,13 @@ with sync_playwright() as p:
     page.click('#retry')
     assert page.evaluate('document.querySelector("#brand").paused')
     page.evaluate('home()')
+    assert page.evaluate("violations") == []
     context.set_offline(True)
     page.wait_for_function("!navigator.onLine")
     page.reload()
     page.click('.gold')
     page.locator('.song').first.click()
+    assert page.evaluate("getComputedStyle(document.body).margin === '0px'")
     assert page.is_visible('#retry')
     assert not page.is_visible("#pdfPage")
     assert not page.is_visible("#poem")
