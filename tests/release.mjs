@@ -31,11 +31,18 @@ for (const entry of readdirSync('dist', {recursive:true})) {
     assert.ok(readFileSync(entry).equals(readFileSync('dist/'+entry)), 'Content mismatch: '+entry);
 }
 assert.equal(expected.size, 0, 'Missing files: '+[...expected]);
+const portal = 'https://alnashar-al-kubra.desiredemsky.chatgpt.site/?page=';
+const sections = new Set('home community messages posts videos quran radio news yemen services works catalog admin studio settings'.split(' '));
 for (const [,tag,path] of html.matchAll(/(<[^>]*?\s)(?:src|href)="([^"]+)"/g)) {
+  if (path.startsWith(portal)) {
+    assert.ok(sections.delete(path.slice(portal.length)), 'Unexpected portal link: '+path);
+    continue;
+  }
   if (path.startsWith('https://suno.com/song/')) continue;
   if (path==='diwan.pdf' && tag.includes('hidden data-book')) continue;
   assert.ok(lstatSync('dist/'+path).isFile(), path);
 }
+assert.equal(sections.size, 0, 'Missing portal sections: '+[...sections]);
 assert.match(headers, /frame-ancestors 'none'/);
 assert.match(headers, /Referrer-Policy: no-referrer/);
 assert.match(read('sw.js'), /alnashar-shell-v36-[0-9a-f]{16}/);

@@ -78,6 +78,10 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
+    page.click('#portal summary')
+    assert page.locator('#portal nav a').count() == 15
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.click('#portal summary')
     page.click('.gold')
     for width in [320, 360, 390, 650, 651, 768, 1280]:
         page.set_viewport_size({"width": width, "height": 800})
@@ -106,7 +110,7 @@ with sync_playwright() as p:
     page.evaluate('step(-1)')
     assert page.inner_text('#songTitle') == 'درس الطريق'
     page.evaluate('step(1)')
-    page.click('summary')
+    page.click('#library summary')
     page.evaluate('document.querySelector("#brand").play()')
     wait_until(page, 'document.querySelector("#brand").currentTime > 0')
     assert not page.locator('#embed iframe').count()
