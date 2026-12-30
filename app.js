@@ -16,6 +16,7 @@ function enter() {
   render();
 }
 function stopPlayback() {
+  $('film').pause();
   $('brand').pause();
   $('embed').replaceChildren();
   $('retry').hidden=true;
@@ -80,6 +81,7 @@ function online(t) {
 }
 $('retry').onclick=()=>select(current);
 $('brand').onplay=()=>{
+  $('film').pause();
   if (!current) return;
   player.pause();
   if ($('embed').childElementCount) {
@@ -87,7 +89,7 @@ $('brand').onplay=()=>{
     $('stage').textContent='أعد تحميل المشغّل للعودة إلى الأغنية.';
   }
 };
-player.onplay=()=>$('brand').pause();
+player.onplay=()=>{$('film').pause(); $('brand').pause()};
 function playPart(n) {
   phase=n;
   $('stage').textContent=n===101?'المقدمة الرسمية':n===102?'الخاتمة الرسمية':'الأغنية';
@@ -169,3 +171,39 @@ async function installApp() {
 }
 if ('serviceWorker' in navigator && isSecureContext && location.protocol!=='file:')
   navigator.serviceWorker.register('./sw.js').catch(console.error);
+
+$('film').onplay=()=>{
+  $('brand').pause();
+  player.pause();
+  if ($('embed').childElementCount) {
+    $('embed').replaceChildren();
+    $('stage').textContent='أعد تحميل المشغّل للعودة إلى الأغنية.';
+  }
+};
+$('cinema').ontoggle=()=>{
+  if (!$('cinema').open) $('film').pause();
+};
+$('install').onclick=installApp;
+$('enter').onclick=enter;
+$('back').onclick=home;
+$('prev').onclick=()=>step(-1);
+$('next').onclick=()=>step(1);
+$('search').oninput=render;
+
+const openingTime=Date.parse(document.querySelector('time').dateTime);
+const digits=new Intl.NumberFormat('ar-YE-u-nu-arab',{minimumIntegerDigits:2});
+const fields=$('timer').querySelectorAll('b');
+function countdown() {
+  const remaining=openingTime-Date.now();
+  if (remaining<=0) {
+    $('timer').hidden=true;
+    $('opening').textContent='مرحباً بكم في الإصدار الملكي ٣٦';
+    return;
+  }
+  const seconds=Math.ceil(remaining/1000);
+  const values=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
+  fields.forEach((field,i)=>field.textContent=digits.format(values[i]));
+  $('timer').hidden=false;
+  setTimeout(countdown,remaining%1000 || 1000);
+}
+countdown();

@@ -32,6 +32,11 @@ with sync_playwright() as p:
     page.goto(url)
     page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
     page.click('.gold')
+    page.click('#cinema summary')
+    page.evaluate('document.querySelector("#film").play()')
+    page.wait_for_function('document.querySelector("#film").currentTime > 0', timeout=6000)
+    page.click('#cinema summary')
+    page.wait_for_function('document.querySelector("#film").paused')
     for album in range(5):
         page.locator('#albums button').nth(album).click()
         assert page.locator('.song').count() == 10
@@ -63,6 +68,17 @@ with sync_playwright() as p:
     page.wait_for_function("navigator.onLine")
     page.click('#retry')
     assert page.locator('#embed iframe').count() == 1
+    page.evaluate("home()")
+    page.set_viewport_size({"width": 320, "height": 640})
+    page.add_init_script("Date.now = () => Date.parse('2026-12-31T20:59:59Z')")
+    page.reload()
+    assert page.is_visible('#timer')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert page.inner_text("#timer span:last-child b") == "٠١"
+    page.evaluate("Date.now = () => Date.parse('2026-12-31T21:00:00Z')")
+    page.wait_for_selector("#timer", state="hidden", timeout=4000)
+    assert page.is_hidden('#timer')
+    assert 'مرحباً' in page.inner_text('#opening')
     assert not errors, errors
     context.close()
     print('PASS')
