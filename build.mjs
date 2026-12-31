@@ -13,8 +13,8 @@ for (const track of tracks) {
 
 mkdirSync('dist/audio',{recursive:true});
 mkdirSync('dist/pages',{recursive:true});
-const files = ['index.html','poem.js','app.js','data.js','sw.js','manifest.webmanifest','icon-192.png','icon-512.png','audio.mp3'];
-const optional = ['Alnashar_Royal_Opening_2027.mp4','diwan.pdf','audio/101.mp3','audio/102.mp3',
+const files = ['index.html','poem.js','app.js','data.js','sw.js','manifest.webmanifest','icon-192.png','icon-512.png','audio.mp3','Alnashar_Royal_Opening_2027.mp4'];
+const optional = ['diwan.pdf','audio/101.mp3','audio/102.mp3',
   ...tracks.flatMap(t=>['audio/'+t.n+'.mp3','pages/'+(t.n+6)+'.jpg'])];
 const available = optional.filter(path=>existsSync(path));
 for (const path of [...files,...available]) copyFileSync(path,'dist/'+path);

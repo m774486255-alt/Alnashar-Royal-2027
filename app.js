@@ -11,6 +11,7 @@ if (files.has('diwan.pdf')) {
   $('bookStatus').hidden=true;
 }
 function enter() {
+  document.querySelector('#welcome video').pause();
   $('welcome').hidden=true;
   $('library').hidden=false;
   render();

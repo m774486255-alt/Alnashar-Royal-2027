@@ -31,7 +31,10 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
+    page.eval_on_selector("video", "v => { v.muted = true; return v.play() }")
+    page.wait_for_function("document.querySelector('video').currentTime > 0.3")
     page.click('.gold')
+    assert page.eval_on_selector("video", "v => v.paused")
     for album in range(5):
         page.locator('#albums button').nth(album).click()
         assert page.locator('.song').count() == 10
